@@ -4,9 +4,8 @@ from fastapi.staticfiles import StaticFiles
 import os
 from dotenv import load_dotenv
 from langchain_groq import ChatGroq
-import html
+import json
 import logging
-import re
 
 from calculator import calculate_footprint, classify, LOW_MAX, MEDIUM_MAX
 
@@ -39,22 +38,53 @@ def build_llm():
 llm = build_llm()
 
 
-def get_recommendations(prompt_text):
-    """Ask the LLM for recommendations as safe HTML, or return None if it fails.
+MAX_TIPS = 6
 
-    A missing or invalid API key, a rate limit or a network error should not
-    stop the user from seeing their footprint, so every failure is logged and
-    the page shows a friendly notice instead.
+
+def parse_tips(text):
+    """Turn the LLM's JSON answer into a list of tip cards.
+
+    Each card is a dict with "emoji", "title", "text" and "saving_kg" (a
+    number or None). Anything that isn't valid JSON in the expected shape
+    raises ValueError.
+    """
+    start, end = text.find("{"), text.rfind("}")
+    if start == -1 or end < start:
+        raise ValueError("no JSON object in LLM response")
+    data = json.loads(text[start:end + 1])
+    tips = []
+    for item in data.get("tips", [])[:MAX_TIPS]:
+        title = str(item.get("title", "")).strip()
+        body = str(item.get("text", "")).strip()
+        if not title or not body:
+            continue
+        saving = item.get("saving_kg")
+        tips.append({
+            "emoji": str(item.get("emoji", "💡")).strip()[:4] or "💡",
+            "title": title[:80],
+            "text": body[:400],
+            "saving_kg": round(float(saving), 2) if isinstance(saving, (int, float)) and saving > 0 else None,
+        })
+    if not tips:
+        raise ValueError("LLM response had no usable tips")
+    return tips
+
+
+def get_recommendations(prompt_text):
+    """Ask the LLM for tip cards, or return None if anything goes wrong.
+
+    A missing or invalid API key, a retired model, a rate limit, a network
+    error or an unparseable answer should not stop the user from seeing their
+    footprint, so every failure is logged and the page shows a notice instead.
     """
     if llm is None:
         return None
     try:
         response = llm.invoke(prompt_text)
+        return parse_tips(response.content)
     except Exception:
-        logger.exception("Groq request failed")
+        logger.exception("Getting recommendations from Groq failed")
         return None
-    text = html.escape(response.content)
-    return re.sub(r"\*\*(.*?)\*\*", r"<b>\1</b>", text.replace("\n", "<br>"))
 
 
 @app.get("/")
@@ -94,46 +124,50 @@ async def calculate(
     footprint = calculate_footprint(
         usage_hours, lights, lights_time, lpg_gas, waste, transportation, diet
     )
-    electricity_emissions = footprint["electricity"]
-    lpg_emissions = footprint["lpg"]
-    waste_emissions = footprint["waste"]
-    transport_emissions = footprint["transport"]
-    diet_emissions = footprint["diet"]
     total_footprint = footprint["total"]
+    category = classify(total_footprint)
 
-    # Prepare prompt for LLM
     prompt_text = f"""
-    User's daily activity data:
-    - TV: {tv} hrs, Washing Machine: {washing_machine} hrs, Mobile Charging: {mobile_charging} hrs
-    - Kitchen Chimney: {kitchen_chimney} hrs, LPG: {lpg_gas} kg, Fan: {fan} hrs, AC: {ac} hrs
-    - Water Heater: {water_heater} hrs, Wifi Router: {wifi_router} hrs, Water Pump: {water_pump} hrs
-    - Lights: {lights} x {lights_time} hrs, Waste: {waste} kg, Transportation: {transportation}
-    - Diet: {diet}
+You are a friendly sustainability coach. A user in India logged one day of activity:
+- TV {tv} h, washing machine {washing_machine} h, mobile charging {mobile_charging} h
+- kitchen chimney {kitchen_chimney} h, LPG {lpg_gas} kg, fan {fan} h, AC {ac} h
+- water heater {water_heater} h, wifi router {wifi_router} h, water pump {water_pump} h
+- {lights} lights for {lights_time} h, waste {waste} kg, transport: {transportation}, diet: {diet}
 
-    **Carbon Footprint Breakdown:**
-    - Electricity: {electricity_emissions:.2f} kg CO₂
-    - LPG: {lpg_emissions:.2f} kg CO₂
-    - Waste: {waste_emissions:.2f} kg CO₂
-    - Transport: {transport_emissions:.2f} kg CO₂
-    - Diet: {diet_emissions:.2f} kg CO₂
-    - **Total: {total_footprint:.2f} kg CO₂**
+Daily footprint (kg CO2): electricity {footprint["electricity"]:.2f}, LPG {footprint["lpg"]:.2f},
+waste {footprint["waste"]:.2f}, transport {footprint["transport"]:.2f}, diet {footprint["diet"]:.2f},
+total {total_footprint:.2f}, which is "{category}" (low < {LOW_MAX:g}, medium < {MEDIUM_MAX:g}, high above).
 
-    Classify this footprint as "low" (0 - {LOW_MAX:g} kg), "medium" ({LOW_MAX:g} - {MEDIUM_MAX:g} kg), or "high" ({MEDIUM_MAX:g}+ kg).
-    Provide clear and structured recommendations to reduce emissions in a sustainable way.
-    """
+Give 4 to {MAX_TIPS} practical tips, biggest impact first, aimed at this user's largest sources.
+Each tip is shown on its own phone-sized card, so keep the title under 8 words and the text
+under 35 words, plain text with no markdown. Estimate the daily saving in kg CO2 if you can.
 
-    formatted_recommendations = get_recommendations(prompt_text)
+Reply with only this JSON:
+{{"tips": [{{"emoji": "❄️", "title": "...", "text": "...", "saving_kg": 1.2}}]}}
+"""
 
-    # Define emission ranges
-    emission_ranges = {
-        "low": f"0 - {LOW_MAX:g} kg CO₂",
-        "medium": f"{LOW_MAX:g} - {MEDIUM_MAX:g} kg CO₂",
-        "high": f"{MEDIUM_MAX:g}+ kg CO₂"
-    }
+    tips = get_recommendations(prompt_text)
+
+    sources = [
+        ("⚡", "Electricity", footprint["electricity"]),
+        ("🔥", "LPG cooking", footprint["lpg"]),
+        ("🚗", "Transport", footprint["transport"]),
+        ("🍽️", "Diet", footprint["diet"]),
+        ("🗑️", "Waste", footprint["waste"]),
+    ]
+    sources.sort(key=lambda s: s[2], reverse=True)
+    breakdown = [
+        {"emoji": e, "label": label, "kg": kg,
+         "percent": round(100 * kg / total_footprint) if total_footprint else 0}
+        for e, label, kg in sources
+    ]
 
     return templates.TemplateResponse(request, "result.html", {
-        "carbon_emission": f"{total_footprint:.2f}",
-        "category": classify(total_footprint),
-        "emission_ranges": emission_ranges,
-        "recommendations": formatted_recommendations
+        "total": total_footprint,
+        "yearly_tonnes": total_footprint * 365 / 1000,
+        "category": category,
+        "low_max": LOW_MAX,
+        "medium_max": MEDIUM_MAX,
+        "breakdown": breakdown,
+        "tips": tips,
     })

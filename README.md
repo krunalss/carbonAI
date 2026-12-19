@@ -8,9 +8,13 @@
 
 ## 📸 Screenshots
 
-| Enter your daily activities | Get your footprint and AI recommendations |
-|---|---|
-| ![Calculator form](docs/screenshots/calculator.png) | ![Results page](docs/screenshots/results.png) |
+**Enter your daily activities**
+
+![Calculator form](docs/screenshots/calculator.png)
+
+**Swipe through your results, one card at a time** (footprint → biggest sources → AI tips → scale)
+
+![Results as swipeable cards](docs/screenshots/results.png)
 
 <sub>The recommendation text in the results screenshot is sample output; in the app it is generated live by the LLM.</sub>
 
@@ -23,12 +27,12 @@
 - Uses **scientific emission factors** for accurate calculations.  
 
 ✅ **AI-Powered Recommendations**  
-- Provides **personalized suggestions** to reduce emissions.  
+- Provides **personalized suggestions** to reduce emissions, returned as structured JSON with an estimated daily saving for each tip.  
 - Classifies footprint as **low, medium, or high** and adapts advice accordingly.  
 
 ✅ **Interactive Web Interface**  
 - Users input their daily activities in an **intuitive form**.  
-- Results are displayed in a **structured and user-friendly format**.  
+- Results are shown as **full-screen, swipeable cards** (like reels or stories): your footprint, your biggest sources, one AI tip per card, then the scale.  
 
 ✅ **FastAPI Backend & Hugging Face Deployment**  
 - Built using **FastAPI** for high performance.  

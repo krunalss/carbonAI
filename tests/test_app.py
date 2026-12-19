@@ -1,3 +1,4 @@
+import json
 import os
 from unittest.mock import MagicMock
 
@@ -15,7 +16,10 @@ FORM = dict(tv=2, washing_machine=0.5, mobile_charging=2, kitchen_chimney=0.5, l
 @pytest.fixture
 def client(monkeypatch):
     fake_llm = MagicMock()
-    fake_llm.invoke.return_value.content = "**Medium** footprint.\nUse the fan more."
+    fake_llm.invoke.return_value.content = json.dumps({"tips": [
+        {"emoji": "❄️", "title": "Raise the AC to 26 °C", "text": "Use the fan first.", "saving_kg": 1.5},
+        {"emoji": "🥗", "title": "Try veg days", "text": "Two a week helps.", "saving_kg": None},
+    ]})
     monkeypatch.setattr(app_module, "llm", fake_llm)
     return TestClient(app_module.app), fake_llm
 
@@ -27,15 +31,24 @@ def test_homepage_renders(client):
     assert "carbonAI" in r.text
 
 
-def test_calculate_shows_total_category_and_recommendations(client):
+def test_calculate_shows_total_category_and_tip_cards(client):
     c, fake_llm = client
     r = c.post("/calculate", data=FORM)
     assert r.status_code == 200
-    assert "18.92 kg CO" in r.text
-    assert "<strong>medium</strong>" in r.text
-    assert "<b>Medium</b> footprint.<br>Use the fan more." in r.text
+    assert "18.92" in r.text
+    assert "medium footprint" in r.text
+    assert "6.9 tonnes" in r.text
+    assert "Raise the AC to 26 °C" in r.text
+    assert "Saves ~1.5 kg CO₂ a day" in r.text
+    assert "AI tip 2 of 2" in r.text
     prompt = fake_llm.invoke.call_args.args[0]
-    assert "Total: 18.92 kg CO₂" in prompt
+    assert "total 18.92" in prompt
+
+
+def test_breakdown_is_sorted_biggest_first(client):
+    c, _ = client
+    r = c.post("/calculate", data=FORM)
+    assert r.text.index("Electricity") < r.text.index("Diet") < r.text.index("Transport")
 
 
 def test_missing_field_is_rejected(client):
@@ -54,7 +67,7 @@ def test_llm_error_still_shows_footprint(client):
     fake_llm.invoke.side_effect = RuntimeError("Error code: 401 - Invalid API Key")
     r = c.post("/calculate", data=FORM)
     assert r.status_code == 200
-    assert "18.92 kg CO" in r.text
+    assert "18.92" in r.text
     assert UNAVAILABLE in r.text
 
 
@@ -69,11 +82,28 @@ def test_missing_api_key_disables_llm(monkeypatch):
 
 def test_llm_output_is_html_escaped(client):
     c, fake_llm = client
-    fake_llm.invoke.return_value.content = "<script>alert(1)</script> **Tip**"
+    fake_llm.invoke.return_value.content = json.dumps(
+        {"tips": [{"emoji": "💡", "title": "<script>alert(1)</script>", "text": "Tip"}]})
     r = c.post("/calculate", data=FORM)
     assert "<script>alert(1)</script>" not in r.text
     assert "&lt;script&gt;" in r.text
-    assert "<b>Tip</b>" in r.text
+
+
+def test_unparseable_llm_output_shows_notice(client):
+    c, fake_llm = client
+    fake_llm.invoke.return_value.content = "Sorry, here are some tips in prose."
+    r = c.post("/calculate", data=FORM)
+    assert r.status_code == 200
+    assert UNAVAILABLE in r.text
+
+
+def test_parse_tips_handles_code_fences_and_limits():
+    raw = "```json\n" + json.dumps({"tips": [
+        {"emoji": "💡", "title": f"Tip {i}", "text": "Do it", "saving_kg": -1} for i in range(10)
+    ] + [{"title": "", "text": "skipped"}]}) + "\n```"
+    tips = app_module.parse_tips(raw)
+    assert len(tips) == app_module.MAX_TIPS
+    assert tips[0] == {"emoji": "💡", "title": "Tip 0", "text": "Do it", "saving_kg": None}
 
 
 def test_default_model_is_current(monkeypatch):
