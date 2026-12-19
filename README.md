@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/krunalss/carbonAI/actions/workflows/tests.yml/badge.svg)](https://github.com/krunalss/carbonAI/actions/workflows/tests.yml)  
 
-**carbonAI** is a **FastAPI-based web application** that calculates a user's **carbon footprint** based on daily activities and provides **AI-generated recommendations** to reduce it. The application is powered by **Groq LLM API(llama-3.1-8b-instant)** for intelligent insights and deployed on **Hugging Face Spaces** using **Docker**.
+**carbonAI** is a **FastAPI-based web application** that calculates a user's **carbon footprint** based on daily activities and provides **AI-generated recommendations** to reduce it. The application is powered by **Groq LLM API (OpenAI gpt-oss-120b)** for intelligent insights and deployed on **Hugging Face Spaces** using **Docker**.
 
 **🔗 Live demo:** https://huggingface.co/spaces/krunalss/carbonAI
 
@@ -40,7 +40,7 @@
 
 - **Backend:** FastAPI  
 - **Frontend:** Jinja2 + Bootstrap  
-- **AI Model:** Groq LLM API (llama-3.1-8b-instant)  
+- **AI Model:** `openai/gpt-oss-120b` via the Groq API (set `GROQ_MODEL` to use another [Groq model](https://console.groq.com/docs/models))  
 - **Deployment:** Hugging Face Spaces (Docker)  
 - **Python Version:** `3.12.7-slim`  
 
@@ -71,7 +71,9 @@ pip install -r requirements.txt
 Create a .env file in the root directory and add your Groq API key:
 
 ```bash
-GROQ_API_KEY=your_groq_api_key 
+GROQ_API_KEY=your_groq_api_key
+# Optional, defaults to openai/gpt-oss-120b
+GROQ_MODEL=openai/gpt-oss-120b
 ```
 
 ### **5️⃣ Run the Application Locally**
