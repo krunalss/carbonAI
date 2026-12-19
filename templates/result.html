@@ -9,7 +9,7 @@
         html, body { height: 100%; }
         body {
             font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-            background: #0b1410;
+            background: #06100c;
             color: #fff;
             overflow: hidden;
         }
@@ -35,69 +35,151 @@
             justify-content: center;
             padding: 72px 28px 96px;
             overflow: hidden;
+            isolation: isolate;
         }
-        .card > * { position: relative; }
+        .card > * { flex-shrink: 0; }
 
-        .bg-low    { background: linear-gradient(160deg, #0f9b58 0%, #0a5c3b 100%); }
-        .bg-medium { background: linear-gradient(160deg, #f59e0b 0%, #b45309 100%); }
-        .bg-high   { background: linear-gradient(160deg, #ef4444 0%, #991b1b 100%); }
-        .bg-dark   { background: linear-gradient(160deg, #1f2d27 0%, #0b1410 100%); }
-        .bg-tip-0  { background: linear-gradient(160deg, #0ea5e9 0%, #1e3a8a 100%); }
-        .bg-tip-1  { background: linear-gradient(160deg, #8b5cf6 0%, #4c1d95 100%); }
-        .bg-tip-2  { background: linear-gradient(160deg, #14b8a6 0%, #115e59 100%); }
-        .bg-tip-3  { background: linear-gradient(160deg, #ec4899 0%, #831843 100%); }
+        /* Slowly drifting colour blobs so no card feels static */
+        .card::before, .card::after {
+            content: ""; position: absolute; z-index: -1; border-radius: 50%;
+            filter: blur(60px); opacity: .55;
+            animation: drift 14s ease-in-out infinite alternate;
+        }
+        .card::before { width: 320px; height: 320px; top: -80px; right: -120px; background: var(--blob1, #34d399); }
+        .card::after  { width: 280px; height: 280px; bottom: -90px; left: -110px; background: var(--blob2, #0ea5e9); animation-delay: -7s; }
+        @keyframes drift {
+            to { transform: translate(-40px, 60px) scale(1.25); }
+        }
+
+        .bg-low    { background: #064e3b; --blob1: #34d399; --blob2: #a3e635; }
+        .bg-medium { background: #7c2d12; --blob1: #fbbf24; --blob2: #f97316; }
+        .bg-high   { background: #7f1d1d; --blob1: #f87171; --blob2: #fb923c; }
+        .bg-dark   { background: #0b1712; --blob1: #10b981; --blob2: #1d4ed8; }
+        .bg-tip-0  { background: #0c2a4a; --blob1: #38bdf8; --blob2: #6366f1; }
+        .bg-tip-1  { background: #2e1065; --blob1: #a78bfa; --blob2: #ec4899; }
+        .bg-tip-2  { background: #042f2e; --blob1: #2dd4bf; --blob2: #84cc16; }
+        .bg-tip-3  { background: #500724; --blob1: #f472b6; --blob2: #f59e0b; }
+
+        /* Content rises in, one piece after another, when a card comes into view */
+        .anim { opacity: 0; transform: translateY(24px); }
+        .card.active .anim {
+            animation: rise .6s cubic-bezier(.2, .8, .2, 1) both;
+            animation-delay: calc(var(--i, 0) * 110ms);
+        }
+        @keyframes rise { to { opacity: 1; transform: none; } }
 
         .brand {
-            position: absolute; top: 20px; left: 24px;
+            position: absolute; top: 22px; left: 24px;
             font-weight: 700; font-size: 15px; opacity: .9;
             color: inherit; text-decoration: none;
         }
         .eyebrow {
-            font-size: 13px; font-weight: 600; letter-spacing: .08em;
-            text-transform: uppercase; opacity: .8; margin-bottom: 12px;
+            font-size: 13px; font-weight: 700; letter-spacing: .1em;
+            text-transform: uppercase; opacity: .75; margin-bottom: 12px;
         }
-        .big-number { font-size: clamp(64px, 22vw, 96px); font-weight: 800; line-height: 1; }
-        .unit { font-size: 22px; font-weight: 600; opacity: .9; margin-top: 6px; }
+        .headline { font-size: 30px; font-weight: 800; line-height: 1.15; margin-bottom: 22px; }
+        .big-number {
+            font-size: clamp(76px, 25vw, 112px); font-weight: 900; line-height: 1;
+            font-variant-numeric: tabular-nums; letter-spacing: -.03em;
+        }
+        .unit { font-size: 20px; font-weight: 600; opacity: .85; margin-top: 8px; }
         .pill {
-            display: inline-block; margin-top: 24px; padding: 8px 16px;
-            border-radius: 999px; background: rgba(255,255,255,.22);
-            font-weight: 700; font-size: 16px; text-transform: capitalize;
-        }
-        .sub { margin-top: 18px; font-size: 17px; line-height: 1.5; opacity: .92; }
-
-        .tip-emoji { font-size: 72px; line-height: 1; margin-bottom: 22px; }
-        .tip-title { font-size: 30px; font-weight: 800; line-height: 1.15; }
-        .tip-text { margin-top: 16px; font-size: 19px; line-height: 1.5; opacity: .95; }
-        .saving {
-            display: inline-block; margin-top: 26px; padding: 10px 16px;
-            border-radius: 14px; background: rgba(0,0,0,.22);
+            display: inline-flex; gap: 8px; align-items: center; margin-top: 26px;
+            padding: 10px 18px; border-radius: 999px;
+            background: rgba(255, 255, 255, .16); backdrop-filter: blur(6px);
             font-weight: 700; font-size: 16px;
         }
+        .sub { margin-top: 18px; font-size: 17px; line-height: 1.5; opacity: .9; }
+        .sub strong { font-weight: 800; }
 
-        .section-title { font-size: 28px; font-weight: 800; margin-bottom: 26px; }
-        .bar-row { margin-bottom: 18px; }
-        .bar-label { display: flex; justify-content: space-between; font-size: 16px; margin-bottom: 7px; }
-        .bar-label strong { font-weight: 700; }
-        .bar { height: 12px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; }
-        .bar > span { display: block; height: 100%; border-radius: 6px; background: #34d399; }
+        /* You vs average */
+        .compare-row { margin-bottom: 22px; }
+        .compare-label { display: flex; justify-content: space-between; font-size: 16px; margin-bottom: 8px; }
+        .compare-label strong { font-variant-numeric: tabular-nums; }
+        .track { height: 18px; border-radius: 9px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+        .fill {
+            display: block; height: 100%; width: 0; border-radius: 9px;
+            transition: width 1.2s cubic-bezier(.2, .8, .2, 1);
+        }
+        .fill.you { background: linear-gradient(90deg, #34d399, #fde047); }
+        .fill.ref { background: rgba(255, 255, 255, .45); }
+        .verdict {
+            margin-top: 10px; padding: 16px 18px; border-radius: 18px;
+            background: rgba(255, 255, 255, .1); font-size: 17px; line-height: 1.45;
+        }
 
-        .scale { list-style: none; padding: 0; margin: 8px 0 32px; }
+        /* Top source donut */
+        .donut {
+            --p: 0;
+            width: 210px; height: 210px; border-radius: 50%; margin: 0 auto 26px;
+            background: conic-gradient(#34d399 calc(var(--p) * 1%), rgba(255, 255, 255, .1) 0);
+            display: grid; place-items: center;
+        }
+        .donut-inner {
+            width: 150px; height: 150px; border-radius: 50%; background: #0b1712;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .donut-emoji { font-size: 44px; line-height: 1; }
+        .donut-pct { font-size: 30px; font-weight: 900; margin-top: 6px; font-variant-numeric: tabular-nums; }
+        .center { text-align: center; }
+        .mini { list-style: none; padding: 0; margin-top: 22px; }
+        .mini li { display: flex; justify-content: space-between; font-size: 15px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+
+        /* Real-world tiles */
+        .tiles { display: grid; gap: 12px; }
+        .tile {
+            display: flex; gap: 16px; align-items: center; padding: 18px;
+            border-radius: 20px; background: rgba(255, 255, 255, .1); backdrop-filter: blur(6px);
+        }
+        .tile-emoji { font-size: 40px; line-height: 1; }
+        .tile-num { font-size: 30px; font-weight: 900; font-variant-numeric: tabular-nums; }
+        .tile-text { font-size: 15px; opacity: .85; line-height: 1.35; }
+
+        /* Tip cards */
+        .ghost {
+            position: absolute; right: -30px; bottom: 60px; z-index: -1;
+            font-size: 220px; opacity: .12; transform: rotate(-12deg);
+            animation: float 6s ease-in-out infinite;
+        }
+        @keyframes float { 50% { transform: rotate(-6deg) translateY(-18px); } }
+        .tip-emoji { font-size: 76px; line-height: 1; margin-bottom: 22px; }
+        .tip-title { font-size: 32px; font-weight: 900; line-height: 1.12; }
+        .tip-text { margin-top: 16px; font-size: 19px; line-height: 1.5; opacity: .95; }
+        .saving {
+            display: inline-flex; gap: 8px; align-items: center; margin-top: 26px; padding: 12px 18px;
+            border-radius: 16px; background: rgba(0, 0, 0, .28); font-weight: 800; font-size: 16px;
+        }
+
+        /* Before / after */
+        .ba { display: flex; align-items: flex-end; gap: 18px; height: 230px; margin: 10px 0 24px; }
+        .ba-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+        .ba-bar {
+            width: 100%; height: 0; border-radius: 18px 18px 6px 6px;
+            transition: height 1.2s cubic-bezier(.2, .8, .2, 1);
+        }
+        .ba-bar.now { background: rgba(255, 255, 255, .35); }
+        .ba-bar.after { background: linear-gradient(180deg, #a3e635, #10b981); }
+        .ba-val { font-size: 24px; font-weight: 900; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+        .ba-label { font-size: 14px; opacity: .8; margin-top: 10px; }
+
+        .scale { list-style: none; padding: 0; margin: 8px 0 28px; }
         .scale li {
             display: flex; justify-content: space-between; padding: 14px 16px;
-            border-radius: 14px; margin-bottom: 10px; background: rgba(255,255,255,.08);
+            border-radius: 14px; margin-bottom: 10px; background: rgba(255, 255, 255, .08);
             font-size: 17px;
         }
-        .scale li.current { outline: 2px solid #fff; background: rgba(255,255,255,.18); font-weight: 700; }
+        .scale li.current { outline: 2px solid #fff; background: rgba(255, 255, 255, .18); font-weight: 800; }
         .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 10px; }
         .button {
-            display: block; text-align: center; padding: 16px; border-radius: 16px;
-            background: #fff; color: #0b1410; font-weight: 800; font-size: 18px;
-            text-decoration: none;
+            display: block; width: 100%; text-align: center; padding: 16px; border-radius: 16px; border: 0;
+            background: #fff; color: #06100c; font: inherit; font-weight: 800; font-size: 18px;
+            text-decoration: none; cursor: pointer; margin-bottom: 12px;
         }
+        .button.secondary { background: rgba(255, 255, 255, .14); color: #fff; }
 
         .hint {
             position: absolute; bottom: 34px; left: 0; right: 0; text-align: center;
-            font-size: 14px; font-weight: 600; opacity: .85;
+            font-size: 14px; font-weight: 700; opacity: .85;
             animation: nudge 1.6s ease-in-out infinite;
         }
         @keyframes nudge { 50% { transform: translateY(-8px); } }
@@ -108,7 +190,7 @@
             width: min(calc(100% - 32px), 428px);
             display: flex; gap: 4px; z-index: 10; pointer-events: none;
         }
-        .progress span { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.35); }
+        .progress span { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .3); transition: background .3s; }
         .progress span.seen { background: #fff; }
 
         /* Up / down buttons for mouse and keyboard users */
@@ -118,78 +200,161 @@
         }
         .nav button {
             width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
-            background: rgba(255,255,255,.2); color: #fff; font-size: 18px;
+            background: rgba(255, 255, 255, .2); color: #fff; font-size: 18px;
         }
         .nav button:disabled { opacity: .3; cursor: default; }
         @media (max-width: 600px) { .nav { display: none; } }
 
         @media (prefers-reduced-motion: reduce) {
-            .hint { animation: none; }
-            .reel { scroll-behavior: auto; }
+            .card::before, .card::after, .hint, .ghost { animation: none; }
+            .anim { opacity: 1; transform: none; }
+            .card.active .anim { animation: none; }
+            .fill, .ba-bar { transition: none; }
         }
     </style>
 </head>
 <body>
+    {% set mood = {
+        "low": ("🌱", "You're a climate hero"),
+        "medium": ("🌤️", "You're on the right track"),
+        "high": ("🔥", "Room to cut this down"),
+    }[category] %}
     <div class="progress" aria-hidden="true"></div>
 
     <main class="reel" id="reel">
         <!-- 1. Headline number -->
         <section class="card bg-{{ category }}" aria-label="Your footprint">
             <a class="brand" href="/">🌍 carbonAI</a>
-            <p class="eyebrow">Your daily carbon footprint</p>
-            <p class="big-number">{{ "%.2f" | format(total) }}</p>
-            <p class="unit">kg CO₂ per day</p>
-            <p><span class="pill">{{ category }} footprint</span></p>
-            <p class="sub">That's about <strong>{{ "%.1f" | format(yearly_tonnes) }} tonnes</strong> a year if every day looked like this.</p>
-            <p class="hint">Swipe up ↑</p>
+            <p class="eyebrow anim" style="--i:0">Your day, measured</p>
+            <p class="big-number anim" style="--i:1" data-count="{{ '%.2f' | format(total) }}" data-decimals="2">{{ "%.2f" | format(total) }}</p>
+            <p class="unit anim" style="--i:2">kg CO₂ today</p>
+            <p class="anim" style="--i:3"><span class="pill">{{ mood[0] }} {{ mood[1] }}</span></p>
+            <p class="sub anim" style="--i:4">Every day like this adds up to <strong>{{ "%.1f" | format(yearly_tonnes) }} tonnes</strong> a year.</p>
+            <p class="hint">Swipe up to see what's behind it ↑</p>
         </section>
 
-        <!-- 2. Where it comes from -->
-        <section class="card bg-dark" aria-label="Breakdown">
-            <p class="eyebrow">Where it comes from</p>
-            <h2 class="section-title">Your biggest sources</h2>
-            {% for item in breakdown %}
-            <div class="bar-row">
-                <div class="bar-label">
-                    <span>{{ item.emoji }} {{ item.label }}</span>
-                    <span><strong>{{ "%.2f" | format(item.kg) }} kg</strong> · {{ item.percent }}%</span>
-                </div>
-                <div class="bar"><span style="width: {{ item.percent }}%"></span></div>
+        <!-- 2. You vs the average -->
+        {% set max_ref = [total, insights.india_avg, insights.world_avg] | max %}
+        <section class="card bg-dark" aria-label="Compared with others">
+            <p class="eyebrow anim" style="--i:0">You vs everyone</p>
+            <h2 class="headline anim" style="--i:1">How your day stacks up</h2>
+            <div class="compare-row anim" style="--i:2">
+                <div class="compare-label"><span>🙋 You</span><strong>{{ "%.1f" | format(total) }} kg</strong></div>
+                <div class="track"><span class="fill you" data-width="{{ (100 * total / max_ref) | round(1) }}"></span></div>
             </div>
-            {% endfor %}
+            <div class="compare-row anim" style="--i:3">
+                <div class="compare-label"><span>🇮🇳 India average</span><strong>{{ "%.1f" | format(insights.india_avg) }} kg</strong></div>
+                <div class="track"><span class="fill ref" data-width="{{ (100 * insights.india_avg / max_ref) | round(1) }}"></span></div>
+            </div>
+            <div class="compare-row anim" style="--i:4">
+                <div class="compare-label"><span>🌐 World average</span><strong>{{ "%.1f" | format(insights.world_avg) }} kg</strong></div>
+                <div class="track"><span class="fill ref" data-width="{{ (100 * insights.world_avg / max_ref) | round(1) }}"></span></div>
+            </div>
+            <p class="verdict anim" style="--i:5">
+                {% if insights.india_ratio >= 1.1 %}
+                Your day is <strong>{{ "%.1f" | format(insights.india_ratio) }}×</strong> the average Indian's footprint.
+                {% elif insights.india_ratio <= 0.9 %}
+                🎉 You're <strong>below</strong> the average Indian's footprint. Keep it up!
+                {% else %}
+                You're right around the average Indian's footprint.
+                {% endif %}
+            </p>
         </section>
 
-        <!-- 3. One AI tip per card -->
+        <!-- 3. Biggest source -->
+        <section class="card bg-dark" aria-label="Biggest source" style="--blob1:#fbbf24; --blob2:#10b981">
+            <p class="eyebrow anim center" style="--i:0">Your #1 source</p>
+            <div class="donut anim" style="--i:1" data-donut="{{ top.percent }}">
+                <div class="donut-inner">
+                    <span class="donut-emoji" aria-hidden="true">{{ top.emoji }}</span>
+                    <span class="donut-pct" data-count="{{ top.percent }}" data-suffix="%">{{ top.percent }}%</span>
+                </div>
+            </div>
+            <h2 class="headline anim center" style="--i:2">{{ top.label }} is {{ top.percent }}% of your day</h2>
+            <ul class="mini anim" style="--i:3">
+                {% for item in breakdown %}
+                <li><span>{{ item.emoji }} {{ item.label }}</span><span>{{ "%.2f" | format(item.kg) }} kg · {{ item.percent }}%</span></li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <!-- 4. Real-world terms -->
+        <section class="card bg-dark" aria-label="In real-world terms" style="--blob1:#22d3ee; --blob2:#a3e635">
+            <p class="eyebrow anim" style="--i:0">In real-world terms</p>
+            <h2 class="headline anim" style="--i:1">Your footprint looks like…</h2>
+            <div class="tiles">
+                <div class="tile anim" style="--i:2">
+                    <span class="tile-emoji" aria-hidden="true">🚗</span>
+                    <div><div class="tile-num" data-count="{{ insights.car_km }}" data-suffix=" km">{{ insights.car_km }} km</div><div class="tile-text">of petrol-car driving, every single day</div></div>
+                </div>
+                <div class="tile anim" style="--i:3">
+                    <span class="tile-emoji" aria-hidden="true">🌳</span>
+                    <div><div class="tile-num" data-count="{{ insights.trees }}">{{ insights.trees }}</div><div class="tile-text">trees working all year to absorb it</div></div>
+                </div>
+                <div class="tile anim" style="--i:4">
+                    <span class="tile-emoji" aria-hidden="true">📱</span>
+                    <div><div class="tile-num" data-count="{{ insights.phone_charges }}">{{ insights.phone_charges }}</div><div class="tile-text">phone charges' worth of CO₂ a day</div></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. One AI tip per card -->
         {% if tips %}
         {% for tip in tips %}
         <section class="card bg-tip-{{ loop.index0 % 4 }}" aria-label="Tip {{ loop.index }}">
-            <p class="eyebrow">AI tip {{ loop.index }} of {{ tips | length }}</p>
-            <p class="tip-emoji" aria-hidden="true">{{ tip.emoji }}</p>
-            <h2 class="tip-title">{{ tip.title }}</h2>
-            <p class="tip-text">{{ tip.text }}</p>
+            <span class="ghost" aria-hidden="true">{{ tip.emoji }}</span>
+            <p class="eyebrow anim" style="--i:0">AI tip for you · {{ loop.index }} of {{ tips | length }}</p>
+            <p class="tip-emoji anim" style="--i:1" aria-hidden="true">{{ tip.emoji }}</p>
+            <h2 class="tip-title anim" style="--i:2">{{ tip.title }}</h2>
+            <p class="tip-text anim" style="--i:3">{{ tip.text }}</p>
             {% if tip.saving_kg %}
-            <p><span class="saving">Saves ~{{ tip.saving_kg }} kg CO₂ a day</span></p>
+            <p class="anim" style="--i:4"><span class="saving">🌿 Saves ~{{ tip.saving_kg }} kg CO₂ a day</span></p>
             {% endif %}
         </section>
         {% endfor %}
         {% else %}
         <section class="card bg-dark" aria-label="Tips unavailable">
-            <p class="tip-emoji" aria-hidden="true">🤖</p>
-            <h2 class="tip-title">AI tips are taking a break</h2>
-            <p class="tip-text">AI recommendations are unavailable right now. Your footprint above is still calculated correctly, so please try again later.</p>
+            <p class="tip-emoji anim" style="--i:0" aria-hidden="true">🤖</p>
+            <h2 class="tip-title anim" style="--i:1">AI tips are taking a break</h2>
+            <p class="tip-text anim" style="--i:2">AI recommendations are unavailable right now. Your footprint above is still calculated correctly, so please try again later.</p>
         </section>
         {% endif %}
 
-        <!-- 4. Scale + restart -->
-        <section class="card bg-dark" aria-label="How you compare">
-            <p class="eyebrow">How the scale works</p>
-            <h2 class="section-title">Daily footprint bands</h2>
-            <ul class="scale">
+        <!-- 6. What the tips could do -->
+        {% if potential %}
+        <section class="card bg-low" aria-label="Your potential">
+            <p class="eyebrow anim" style="--i:0">Your potential</p>
+            <h2 class="headline anim" style="--i:1">Try every tip and cut your day by {{ potential.percent }}%</h2>
+            <div class="ba anim" style="--i:2">
+                <div class="ba-col">
+                    <span class="ba-val">{{ "%.1f" | format(total) }}</span>
+                    <div class="ba-bar now" data-height="100"></div>
+                    <span class="ba-label">Today</span>
+                </div>
+                <div class="ba-col">
+                    <span class="ba-val" data-count="{{ '%.1f' | format(potential.after) }}" data-decimals="1">{{ "%.1f" | format(potential.after) }}</span>
+                    <div class="ba-bar after" data-height="{{ (100 * potential.after / total) | round(1) if total else 0 }}"></div>
+                    <span class="ba-label">With the tips</span>
+                </div>
+            </div>
+            <p class="sub anim" style="--i:3">That's <strong>{{ (potential.saved * 365) | round | int }} kg</strong> of CO₂ saved a year.</p>
+        </section>
+        {% endif %}
+
+        <!-- 7. Scale + restart -->
+        <section class="card bg-dark" aria-label="Scale and next steps">
+            <p class="eyebrow anim" style="--i:0">How the scale works</p>
+            <h2 class="headline anim" style="--i:1">Daily footprint bands</h2>
+            <ul class="scale anim" style="--i:2">
                 <li class="{{ 'current' if category == 'low' }}"><span><span class="dot" style="background:#10b981"></span>Low</span><span>under {{ low_max | int }} kg</span></li>
                 <li class="{{ 'current' if category == 'medium' }}"><span><span class="dot" style="background:#f59e0b"></span>Medium</span><span>{{ low_max | int }} – {{ medium_max | int }} kg</span></li>
                 <li class="{{ 'current' if category == 'high' }}"><span><span class="dot" style="background:#ef4444"></span>High</span><span>{{ medium_max | int }}+ kg</span></li>
             </ul>
-            <a class="button" href="/">Calculate again</a>
+            <div class="anim" style="--i:3">
+                <button type="button" class="button secondary" id="share"
+                        data-share="My carbon footprint today: {{ '%.1f' | format(total) }} kg CO₂ ({{ category }}). Measure yours with carbonAI">Share my result</button>
+                <a class="button" href="/">Calculate again</a>
+            </div>
         </section>
     </main>
 
@@ -205,10 +370,52 @@
         const prev = document.getElementById("prev");
         const next = document.getElementById("next");
         const segments = cards.map(() => progress.appendChild(document.createElement("span")));
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         let current = 0;
+
+        function countUp(el) {
+            const target = parseFloat(el.dataset.count);
+            const decimals = parseInt(el.dataset.decimals || "0", 10);
+            const suffix = el.dataset.suffix || "";
+            const format = v => v.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + suffix;
+            if (reduceMotion) { el.textContent = format(target); return; }
+            const start = performance.now(), duration = 1200;
+            function frame(now) {
+                const t = Math.min((now - start) / duration, 1);
+                el.textContent = format(target * (1 - Math.pow(1 - t, 3)));
+                if (t < 1) requestAnimationFrame(frame);
+            }
+            requestAnimationFrame(frame);
+        }
+
+        function animateDonut(el) {
+            const target = parseFloat(el.dataset.donut);
+            if (reduceMotion) { el.style.setProperty("--p", target); return; }
+            const start = performance.now(), duration = 1200;
+            function frame(now) {
+                const t = Math.min((now - start) / duration, 1);
+                el.style.setProperty("--p", target * (1 - Math.pow(1 - t, 3)));
+                if (t < 1) requestAnimationFrame(frame);
+            }
+            requestAnimationFrame(frame);
+        }
+
+        // Each card plays its animations the first time it is seen
+        function play(card) {
+            if (card.dataset.played) return;
+            card.dataset.played = "1";
+            card.classList.add("active");
+            card.querySelectorAll("[data-count]").forEach(countUp);
+            card.querySelectorAll("[data-donut]").forEach(animateDonut);
+            setTimeout(() => {
+                card.querySelectorAll("[data-width]").forEach(el => { el.style.width = el.dataset.width + "%"; });
+                card.querySelectorAll("[data-height]").forEach(el => { el.style.height = el.dataset.height + "%"; });
+            }, 250);
+        }
 
         function show(index) {
             current = index;
+            play(cards[index]);
             segments.forEach((s, i) => s.classList.toggle("seen", i <= index));
             prev.disabled = index === 0;
             next.disabled = index === cards.length - 1;
@@ -216,7 +423,7 @@
 
         function go(step) {
             const target = cards[Math.min(Math.max(current + step, 0), cards.length - 1)];
-            target.scrollIntoView({ behavior: "smooth" });
+            target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
         }
 
         const observer = new IntersectionObserver(entries => {
@@ -230,6 +437,22 @@
             if (["ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); go(1); }
             if (["ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); go(-1); }
         });
+
+        const share = document.getElementById("share");
+        share.addEventListener("click", async () => {
+            const text = share.dataset.share + " " + location.origin;
+            try {
+                if (navigator.share) {
+                    await navigator.share({ title: "carbonAI", text });
+                } else {
+                    await navigator.clipboard.writeText(text);
+                    share.textContent = "Copied to clipboard ✓";
+                }
+            } catch (err) {
+                // The user closed the share sheet; nothing to do
+            }
+        });
+
         show(0);
     </script>
 </body>

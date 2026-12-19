@@ -36,11 +36,14 @@ def test_calculate_shows_total_category_and_tip_cards(client):
     r = c.post("/calculate", data=FORM)
     assert r.status_code == 200
     assert "18.92" in r.text
-    assert "medium footprint" in r.text
+    assert "on the right track" in r.text
+    assert "Electricity is 53% of your day" in r.text
+    assert "111 km" in r.text  # 18.92 kg / 0.17 kg per km
+    assert "cut your day by 8%" in r.text  # tips save 1.5 of 18.92 kg
     assert "6.9 tonnes" in r.text
     assert "Raise the AC to 26 °C" in r.text
     assert "Saves ~1.5 kg CO₂ a day" in r.text
-    assert "AI tip 2 of 2" in r.text
+    assert "AI tip for you · 2 of 2" in r.text
     prompt = fake_llm.invoke.call_args.args[0]
     assert "total 18.92" in prompt
 

@@ -5,6 +5,8 @@ from calculator import (
     ELECTRICITY_FACTOR,
     calculate_footprint,
     classify,
+    insights,
+    potential,
     electricity_kwh,
 )
 
@@ -58,3 +60,16 @@ def test_unknown_diet_falls_back_to_vegetarian_and_case_is_ignored():
 ])
 def test_classify(total, expected):
     assert classify(total) == expected
+
+
+def test_insights_scale_with_the_footprint():
+    day = insights(10.0)
+    assert day["yearly_tonnes"] == pytest.approx(3.65)
+    assert day["car_km"] == 59
+    assert day["trees"] == 174
+    assert insights(20.0)["india_ratio"] == pytest.approx(2 * day["india_ratio"])
+
+
+def test_potential_never_goes_below_zero():
+    assert potential(10, [2, 3]) == {"saved": 5, "after": 5, "percent": 50}
+    assert potential(4, [3, 3])["after"] == 0

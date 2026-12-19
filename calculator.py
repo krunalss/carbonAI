@@ -76,3 +76,37 @@ def classify(total_kg):
     if total_kg < MEDIUM_MAX:
         return "medium"
     return "high"
+
+
+# Rough reference values for putting a footprint in everyday terms
+INDIA_AVG_KG_PER_DAY = 2000 / 365  # ~2.0 t CO2 per person per year
+WORLD_AVG_KG_PER_DAY = 4700 / 365  # ~4.7 t CO2 per person per year
+TREE_KG_PER_YEAR = 21.0  # CO2 one mature tree absorbs in a year
+CAR_KG_PER_KM = 0.17  # average petrol car
+PHONE_CHARGE_KG = 0.008  # one full smartphone charge
+
+
+def insights(total_kg):
+    """Everyday comparisons for a daily footprint."""
+    yearly = total_kg * 365
+    return {
+        "yearly_tonnes": yearly / 1000,
+        "india_ratio": total_kg / INDIA_AVG_KG_PER_DAY,
+        "world_ratio": total_kg / WORLD_AVG_KG_PER_DAY,
+        "india_avg": INDIA_AVG_KG_PER_DAY,
+        "world_avg": WORLD_AVG_KG_PER_DAY,
+        "trees": round(yearly / TREE_KG_PER_YEAR),
+        "car_km": round(total_kg / CAR_KG_PER_KM),
+        "phone_charges": round(total_kg / PHONE_CHARGE_KG),
+    }
+
+
+def potential(total_kg, savings_kg):
+    """Footprint after the suggested savings, never below zero."""
+    saved = min(sum(savings_kg), total_kg)
+    after = total_kg - saved
+    return {
+        "saved": saved,
+        "after": after,
+        "percent": round(100 * saved / total_kg) if total_kg else 0,
+    }

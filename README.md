@@ -12,7 +12,7 @@
 
 ![Calculator form](docs/screenshots/calculator.png)
 
-**Swipe through your results, one card at a time** (footprint → biggest sources → AI tips → scale)
+**A loading screen while the AI works, then your results as swipeable cards** (footprint → you vs average → #1 source → real-world terms → AI tips → your potential)
 
 ![Results as swipeable cards](docs/screenshots/results.png)
 
@@ -32,7 +32,7 @@
 
 ✅ **Interactive Web Interface**  
 - Users input their daily activities in an **intuitive form**.  
-- Results are shown as **full-screen, swipeable cards** (like reels or stories): your footprint, your biggest sources, one AI tip per card, then the scale.  
+- Results are shown as **full-screen, swipeable cards** (like reels or stories) with count-up numbers and animated charts: your footprint, how you compare with the India and world averages, your #1 source, real-world equivalents (km driven, trees, phone charges), one AI tip per card, and how much the tips could save you.  
 
 ✅ **FastAPI Backend & Hugging Face Deployment**  
 - Built using **FastAPI** for high performance.  
