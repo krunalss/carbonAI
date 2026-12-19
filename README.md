@@ -1,4 +1,6 @@
-# 🌍 carbonAI: AI-Powered Carbon Footprint Calculator  
+# 🌍 carbonAI: AI-Powered Carbon Footprint Calculator
+
+[![tests](https://github.com/krunalss/carbonAI/actions/workflows/tests.yml/badge.svg)](https://github.com/krunalss/carbonAI/actions/workflows/tests.yml)  
 
 **carbonAI** is a **FastAPI-based web application** that calculates a user's **carbon footprint** based on daily activities and provides **AI-generated recommendations** to reduce it. The application is powered by **Groq LLM API(llama-3.1-8b-instant)** for intelligent insights and deployed on **Hugging Face Spaces** using **Docker**.
 
@@ -94,6 +96,14 @@ git push origin main
 ```
 
 4️⃣ Hugging Face will automatically build and deploy your FastAPI app.
+
+### **🧪 Running the Tests**
+The footprint maths lives in `calculator.py` and is unit tested; the API tests mock the Groq call, so no API key is needed.
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+GitHub Actions runs the same tests on every push and pull request.
 
 ### **🐳 Docker Deployment (Local Testing)**
 If you want to test using Docker, build and run the container:

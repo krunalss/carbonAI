@@ -63,8 +63,10 @@
     <section class="py-5">
         <div class="container">
             <h1 class="text-center">Your Daily Carbon Footprint</h1>
-            <div class="alert alert-success text-center" role="alert">
+            {% set alert_class = {"low": "success", "medium": "warning", "high": "danger"}[category] %}
+            <div class="alert alert-{{ alert_class }} text-center" role="alert">
                 <h2>{{ carbon_emission }} kg CO<sub>2</sub></h2>
+                <p class="mb-0">That is a <strong>{{ category }}</strong> daily footprint.</p>
             </div>
             <!-- Display Recommendations -->
             <div class="mt-5">
