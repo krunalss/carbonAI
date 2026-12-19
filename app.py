@@ -7,7 +7,7 @@ from langchain_groq import ChatGroq
 import json
 import logging
 
-from calculator import calculate_footprint, classify, LOW_MAX, MEDIUM_MAX
+from calculator import calculate_footprint, classify, insights, potential, LOW_MAX, MEDIUM_MAX
 
 # Load environment variables
 load_dotenv()
@@ -162,12 +162,19 @@ Reply with only this JSON:
         for e, label, kg in sources
     ]
 
+    savings = [t["saving_kg"] for t in tips or [] if t["saving_kg"]]
+    personal = insights(total_footprint)
+    top = breakdown[0]
+
     return templates.TemplateResponse(request, "result.html", {
         "total": total_footprint,
-        "yearly_tonnes": total_footprint * 365 / 1000,
+        "yearly_tonnes": personal["yearly_tonnes"],
         "category": category,
         "low_max": LOW_MAX,
         "medium_max": MEDIUM_MAX,
         "breakdown": breakdown,
+        "top": top,
+        "insights": personal,
+        "potential": potential(total_footprint, savings) if savings else None,
         "tips": tips,
     })

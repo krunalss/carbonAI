@@ -31,6 +31,47 @@
         .text-center button {
             margin-top: 20px;
         }
+
+        /* Loading screen while the footprint and AI tips are prepared */
+        .loading {
+            position: fixed; inset: 0; z-index: 1000;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            background: radial-gradient(circle at 50% 40%, #134e3a 0%, #071a12 70%);
+            color: #fff; text-align: center; padding: 24px;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        }
+        .loading.show { display: flex; animation: fade-in .25s ease-out; }
+        .orbit { position: relative; width: 150px; height: 150px; margin-bottom: 36px; }
+        .orbit .globe {
+            position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+            font-size: 76px; animation: bob 2.4s ease-in-out infinite;
+        }
+        .orbit .ring {
+            position: absolute; inset: 0; border-radius: 50%;
+            border: 3px solid rgba(52, 211, 153, .18); border-top-color: #34d399;
+            animation: spin 1.1s linear infinite;
+        }
+        .orbit .moon {
+            position: absolute; inset: -14px; animation: spin 3.2s linear infinite reverse;
+        }
+        .orbit .moon span { position: absolute; top: 0; left: 50%; transform: translateX(-50%); font-size: 24px; }
+        .loading-title { font-size: 24px; font-weight: 800; margin-bottom: 10px; }
+        .loading-step { font-size: 17px; opacity: .9; min-height: 1.6em; transition: opacity .25s; }
+        .loading-bar {
+            width: min(280px, 80vw); height: 6px; border-radius: 3px; margin-top: 26px;
+            background: rgba(255, 255, 255, .12); overflow: hidden;
+        }
+        .loading-bar span {
+            display: block; height: 100%; width: 0; border-radius: 3px;
+            background: linear-gradient(90deg, #34d399, #a7f3d0);
+            transition: width .6s ease-out;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes bob { 50% { transform: translateY(-8px) scale(1.04); } }
+        @keyframes fade-in { from { opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) {
+            .orbit .globe, .orbit .ring, .orbit .moon { animation: none; }
+        }
     </style>
 </head>
 <body>
@@ -156,6 +197,18 @@
         </div>
     </footer>
 
+    <!-- Shown while the server calculates and the AI writes tips -->
+    <div class="loading" id="loading" role="status" aria-live="polite">
+        <div class="orbit" aria-hidden="true">
+            <div class="ring"></div>
+            <div class="moon"><span>🍃</span></div>
+            <div class="globe">🌍</div>
+        </div>
+        <p class="loading-title">Crunching your footprint…</p>
+        <p class="loading-step" id="loadingStep">Adding up your electricity ⚡</p>
+        <div class="loading-bar" aria-hidden="true"><span id="loadingBar"></span></div>
+    </div>
+
     <!-- JavaScript to Handle Navigation -->
     <script>
         let currentStep = 0;
@@ -184,6 +237,40 @@
 
             showStep(currentStep);
         }
+
+        // Loading screen: the AI call can take a few seconds, so show progress
+        const loadingSteps = [
+            "Adding up your electricity ⚡",
+            "Weighing your cooking gas 🔥",
+            "Checking your commute 🚗",
+            "Looking at your plate 🍽️",
+            "Asking AI for tips made for you 🤖",
+            "Building your cards ✨",
+        ];
+        let loadingTimer = null;
+
+        document.getElementById("carbonForm").addEventListener("submit", () => {
+            const overlay = document.getElementById("loading");
+            const stepText = document.getElementById("loadingStep");
+            const bar = document.getElementById("loadingBar");
+            document.getElementById("submitBtn").disabled = true;
+            overlay.classList.add("show");
+            let i = 0;
+            bar.style.width = "12%";
+            loadingTimer = setInterval(() => {
+                i = Math.min(i + 1, loadingSteps.length - 1);
+                stepText.textContent = loadingSteps[i];
+                // Ease towards 95% so the bar never looks finished before the page arrives
+                bar.style.width = Math.min(95, 12 + i * 16) + "%";
+            }, 900);
+        });
+
+        // Coming back with the browser's Back button restores this page from cache
+        window.addEventListener("pageshow", () => {
+            clearInterval(loadingTimer);
+            document.getElementById("loading").classList.remove("show");
+            document.getElementById("submitBtn").disabled = false;
+        });
     </script>
 
     <!-- Bootstrap JS -->
