@@ -1,8 +1,16 @@
-# 🌍 GreenGauge - Carbon Footprint Calculator & Recommendation System  
+# 🌍 carbonAI: AI-Powered Carbon Footprint Calculator  
 
-**GreenGauge** is a **FastAPI-based web application** that calculates a user's **carbon footprint** based on daily activities and provides **AI-generated recommendations** to reduce it. The application is powered by **Groq LLM API(llama-3.1-8b-instant)** for intelligent insights and deployed on **Hugging Face Spaces** using **Docker**.
+**carbonAI** is a **FastAPI-based web application** that calculates a user's **carbon footprint** based on daily activities and provides **AI-generated recommendations** to reduce it. The application is powered by **Groq LLM API(llama-3.1-8b-instant)** for intelligent insights and deployed on **Hugging Face Spaces** using **Docker**.
 
 **🔗 Live demo:** https://huggingface.co/spaces/krunalss/carbonAI
+
+## 📸 Screenshots
+
+| Enter your daily activities | Get your footprint and AI recommendations |
+|---|---|
+| ![Calculator form](docs/screenshots/calculator.png) | ![Results page](docs/screenshots/results.png) |
+
+<sub>The recommendation text in the results screenshot is sample output; in the app it is generated live by the LLM.</sub>
 
 ---
 
@@ -80,7 +88,7 @@ Open your browser and visit: http://127.0.0.1:7860/
 ```bash
 git init
 git add .
-git commit -m "Deploying GreenGauge on Hugging Face"
+git commit -m "Deploying carbonAI on Hugging Face"
 git remote add origin https://huggingface.co/spaces/your-username/your-space-name
 git push origin main
 ```
@@ -90,8 +98,8 @@ git push origin main
 ### **🐳 Docker Deployment (Local Testing)**
 If you want to test using Docker, build and run the container:
 ```bash
-docker build -t greengauge .
-docker run -p 7860:7860 greengauge
+docker build -t carbonai .
+docker run -p 7860:7860 carbonai
 ```
 
 ### **🏆 Contributors**
