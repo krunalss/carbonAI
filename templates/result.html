@@ -2,98 +2,235 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>carbonAI · Your Carbon Footprint</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/styles.css">
     <style>
-        .low-emission {
-            color: green;
+        * { box-sizing: border-box; margin: 0; }
+        html, body { height: 100%; }
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            background: #0b1410;
+            color: #fff;
+            overflow: hidden;
         }
-        .medium-emission {
-            color: orange;
+
+        /* One full-screen card at a time, swiped vertically like reels */
+        .reel {
+            height: 100dvh;
+            width: min(100%, 460px);
+            margin: 0 auto;
+            overflow-y: auto;
+            scroll-snap-type: y mandatory;
+            scrollbar-width: none;
+            overscroll-behavior: contain;
         }
-        .high-emission {
-            color: red;
-        }
+        .reel::-webkit-scrollbar { display: none; }
         .card {
-            cursor: pointer;
-            transition: transform 0.3s ease;
+            position: relative;
+            height: 100dvh;
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 72px 28px 96px;
+            overflow: hidden;
         }
-        .card:hover {
-            transform: scale(1.05);
+        .card > * { position: relative; }
+
+        .bg-low    { background: linear-gradient(160deg, #0f9b58 0%, #0a5c3b 100%); }
+        .bg-medium { background: linear-gradient(160deg, #f59e0b 0%, #b45309 100%); }
+        .bg-high   { background: linear-gradient(160deg, #ef4444 0%, #991b1b 100%); }
+        .bg-dark   { background: linear-gradient(160deg, #1f2d27 0%, #0b1410 100%); }
+        .bg-tip-0  { background: linear-gradient(160deg, #0ea5e9 0%, #1e3a8a 100%); }
+        .bg-tip-1  { background: linear-gradient(160deg, #8b5cf6 0%, #4c1d95 100%); }
+        .bg-tip-2  { background: linear-gradient(160deg, #14b8a6 0%, #115e59 100%); }
+        .bg-tip-3  { background: linear-gradient(160deg, #ec4899 0%, #831843 100%); }
+
+        .brand {
+            position: absolute; top: 20px; left: 24px;
+            font-weight: 700; font-size: 15px; opacity: .9;
+            color: inherit; text-decoration: none;
         }
-        .card-content {
-            display: none;
-            transition: opacity 0.5s ease;
+        .eyebrow {
+            font-size: 13px; font-weight: 600; letter-spacing: .08em;
+            text-transform: uppercase; opacity: .8; margin-bottom: 12px;
         }
-        .card-content.show {
-            display: block;
-            opacity: 1;
+        .big-number { font-size: clamp(64px, 22vw, 96px); font-weight: 800; line-height: 1; }
+        .unit { font-size: 22px; font-weight: 600; opacity: .9; margin-top: 6px; }
+        .pill {
+            display: inline-block; margin-top: 24px; padding: 8px 16px;
+            border-radius: 999px; background: rgba(255,255,255,.22);
+            font-weight: 700; font-size: 16px; text-transform: capitalize;
         }
-        @media (max-width: 767px) {
-            .card-deck {
-                display: block;
-            }
-            .card {
-                margin-bottom: 20px;
-            }
+        .sub { margin-top: 18px; font-size: 17px; line-height: 1.5; opacity: .92; }
+
+        .tip-emoji { font-size: 72px; line-height: 1; margin-bottom: 22px; }
+        .tip-title { font-size: 30px; font-weight: 800; line-height: 1.15; }
+        .tip-text { margin-top: 16px; font-size: 19px; line-height: 1.5; opacity: .95; }
+        .saving {
+            display: inline-block; margin-top: 26px; padding: 10px 16px;
+            border-radius: 14px; background: rgba(0,0,0,.22);
+            font-weight: 700; font-size: 16px;
+        }
+
+        .section-title { font-size: 28px; font-weight: 800; margin-bottom: 26px; }
+        .bar-row { margin-bottom: 18px; }
+        .bar-label { display: flex; justify-content: space-between; font-size: 16px; margin-bottom: 7px; }
+        .bar-label strong { font-weight: 700; }
+        .bar { height: 12px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; }
+        .bar > span { display: block; height: 100%; border-radius: 6px; background: #34d399; }
+
+        .scale { list-style: none; padding: 0; margin: 8px 0 32px; }
+        .scale li {
+            display: flex; justify-content: space-between; padding: 14px 16px;
+            border-radius: 14px; margin-bottom: 10px; background: rgba(255,255,255,.08);
+            font-size: 17px;
+        }
+        .scale li.current { outline: 2px solid #fff; background: rgba(255,255,255,.18); font-weight: 700; }
+        .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 10px; }
+        .button {
+            display: block; text-align: center; padding: 16px; border-radius: 16px;
+            background: #fff; color: #0b1410; font-weight: 800; font-size: 18px;
+            text-decoration: none;
+        }
+
+        .hint {
+            position: absolute; bottom: 34px; left: 0; right: 0; text-align: center;
+            font-size: 14px; font-weight: 600; opacity: .85;
+            animation: nudge 1.6s ease-in-out infinite;
+        }
+        @keyframes nudge { 50% { transform: translateY(-8px); } }
+
+        /* Progress: one segment per card, like stories */
+        .progress {
+            position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+            width: min(calc(100% - 32px), 428px);
+            display: flex; gap: 4px; z-index: 10; pointer-events: none;
+        }
+        .progress span { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.35); }
+        .progress span.seen { background: #fff; }
+
+        /* Up / down buttons for mouse and keyboard users */
+        .nav {
+            position: fixed; right: max(16px, calc(50% - 300px)); top: 50%;
+            transform: translateY(-50%); display: flex; flex-direction: column; gap: 10px; z-index: 10;
+        }
+        .nav button {
+            width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
+            background: rgba(255,255,255,.2); color: #fff; font-size: 18px;
+        }
+        .nav button:disabled { opacity: .3; cursor: default; }
+        @media (max-width: 600px) { .nav { display: none; } }
+
+        @media (prefers-reduced-motion: reduce) {
+            .hint { animation: none; }
+            .reel { scroll-behavior: auto; }
         }
     </style>
 </head>
 <body>
-    <!-- Navigation Bar -->
-    <nav class="navbar navbar-expand-lg navbar-light bg-light">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="/">🌍 carbonAI</a>
-        </div>
+    <div class="progress" aria-hidden="true"></div>
+
+    <main class="reel" id="reel">
+        <!-- 1. Headline number -->
+        <section class="card bg-{{ category }}" aria-label="Your footprint">
+            <a class="brand" href="/">🌍 carbonAI</a>
+            <p class="eyebrow">Your daily carbon footprint</p>
+            <p class="big-number">{{ "%.2f" | format(total) }}</p>
+            <p class="unit">kg CO₂ per day</p>
+            <p><span class="pill">{{ category }} footprint</span></p>
+            <p class="sub">That's about <strong>{{ "%.1f" | format(yearly_tonnes) }} tonnes</strong> a year if every day looked like this.</p>
+            <p class="hint">Swipe up ↑</p>
+        </section>
+
+        <!-- 2. Where it comes from -->
+        <section class="card bg-dark" aria-label="Breakdown">
+            <p class="eyebrow">Where it comes from</p>
+            <h2 class="section-title">Your biggest sources</h2>
+            {% for item in breakdown %}
+            <div class="bar-row">
+                <div class="bar-label">
+                    <span>{{ item.emoji }} {{ item.label }}</span>
+                    <span><strong>{{ "%.2f" | format(item.kg) }} kg</strong> · {{ item.percent }}%</span>
+                </div>
+                <div class="bar"><span style="width: {{ item.percent }}%"></span></div>
+            </div>
+            {% endfor %}
+        </section>
+
+        <!-- 3. One AI tip per card -->
+        {% if tips %}
+        {% for tip in tips %}
+        <section class="card bg-tip-{{ loop.index0 % 4 }}" aria-label="Tip {{ loop.index }}">
+            <p class="eyebrow">AI tip {{ loop.index }} of {{ tips | length }}</p>
+            <p class="tip-emoji" aria-hidden="true">{{ tip.emoji }}</p>
+            <h2 class="tip-title">{{ tip.title }}</h2>
+            <p class="tip-text">{{ tip.text }}</p>
+            {% if tip.saving_kg %}
+            <p><span class="saving">Saves ~{{ tip.saving_kg }} kg CO₂ a day</span></p>
+            {% endif %}
+        </section>
+        {% endfor %}
+        {% else %}
+        <section class="card bg-dark" aria-label="Tips unavailable">
+            <p class="tip-emoji" aria-hidden="true">🤖</p>
+            <h2 class="tip-title">AI tips are taking a break</h2>
+            <p class="tip-text">AI recommendations are unavailable right now. Your footprint above is still calculated correctly, so please try again later.</p>
+        </section>
+        {% endif %}
+
+        <!-- 4. Scale + restart -->
+        <section class="card bg-dark" aria-label="How you compare">
+            <p class="eyebrow">How the scale works</p>
+            <h2 class="section-title">Daily footprint bands</h2>
+            <ul class="scale">
+                <li class="{{ 'current' if category == 'low' }}"><span><span class="dot" style="background:#10b981"></span>Low</span><span>under {{ low_max | int }} kg</span></li>
+                <li class="{{ 'current' if category == 'medium' }}"><span><span class="dot" style="background:#f59e0b"></span>Medium</span><span>{{ low_max | int }} – {{ medium_max | int }} kg</span></li>
+                <li class="{{ 'current' if category == 'high' }}"><span><span class="dot" style="background:#ef4444"></span>High</span><span>{{ medium_max | int }}+ kg</span></li>
+            </ul>
+            <a class="button" href="/">Calculate again</a>
+        </section>
+    </main>
+
+    <nav class="nav" aria-label="Cards">
+        <button type="button" id="prev" aria-label="Previous card">↑</button>
+        <button type="button" id="next" aria-label="Next card">↓</button>
     </nav>
 
-    <!-- Result Section -->
-    <section class="py-5">
-        <div class="container">
-            <h1 class="text-center">Your Daily Carbon Footprint</h1>
-            {% set alert_class = {"low": "success", "medium": "warning", "high": "danger"}[category] %}
-            <div class="alert alert-{{ alert_class }} text-center" role="alert">
-                <h2>{{ carbon_emission }} kg CO<sub>2</sub></h2>
-                <p class="mb-0">That is a <strong>{{ category }}</strong> daily footprint.</p>
-            </div>
-            <!-- Display Recommendations -->
-            <div class="mt-5">
-                <h3 class="text-center">Personalized Recommendations to Reduce Carbon Footprint</h3>
-                {% if recommendations %}
-                <div class="card p-4">
-                    <p>{{ recommendations | safe }}</p>
-                </div>
-                {% else %}
-                <div class="alert alert-secondary text-center" role="status">
-                    AI recommendations are unavailable right now. Your footprint above is still calculated correctly, so please try again later.
-                </div>
-                {% endif %}
-            </div>
-            <div class="text-center mt-2">
-                <a href="/" class="btn btn-primary">Calculate Again</a>
-            </div>
+    <script>
+        const reel = document.getElementById("reel");
+        const cards = Array.from(reel.querySelectorAll(".card"));
+        const progress = document.querySelector(".progress");
+        const prev = document.getElementById("prev");
+        const next = document.getElementById("next");
+        const segments = cards.map(() => progress.appendChild(document.createElement("span")));
+        let current = 0;
 
-            <!-- Emission Ranges -->
-            <div class="mt-4 text-center">
-                <h4>Carbon Footprint Ranges</h4>
-                <p class="low-emission">Low: {{ emission_ranges['low'] }}</p>
-                <p class="medium-emission">Medium: {{ emission_ranges['medium'] }}</p>
-                <p class="high-emission">High: {{ emission_ranges['high'] }}</p>
-            </div>
-        </div>
-    </section>
+        function show(index) {
+            current = index;
+            segments.forEach((s, i) => s.classList.toggle("seen", i <= index));
+            prev.disabled = index === 0;
+            next.disabled = index === cards.length - 1;
+        }
 
-    <!-- Footer -->
-    <footer class="bg-light py-4">
-        <div class="container text-center">
-            <p class="text-muted">© 2025 carbonAI · Built by <a href="https://github.com/krunalss" class="text-muted">Krunal Shambharkar</a></p>
-        </div>
-    </footer>
+        function go(step) {
+            const target = cards[Math.min(Math.max(current + step, 0), cards.length - 1)];
+            target.scrollIntoView({ behavior: "smooth" });
+        }
 
-    <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.6/dist/umd/popper.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.min.js"></script>
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(e => { if (e.isIntersecting) show(cards.indexOf(e.target)); });
+        }, { root: reel, threshold: 0.6 });
+        cards.forEach(c => observer.observe(c));
+
+        prev.addEventListener("click", () => go(-1));
+        next.addEventListener("click", () => go(1));
+        document.addEventListener("keydown", e => {
+            if (["ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); go(1); }
+            if (["ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); go(-1); }
+        });
+        show(0);
+    </script>
 </body>
 </html>
