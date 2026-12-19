@@ -54,12 +54,13 @@ diet_factors = {
     "vegan": 2.0,
     "vegetarian": 3.5,
     "omnivore": 5.0,
+    "non-vegetarian": 5.0,  # matches the form option
     "meat-heavy": 7.0
 }
 
 @app.get("/")
 async def homepage(request: Request):
-    return templates.TemplateResponse("greengauge.html", {"request": request})
+    return templates.TemplateResponse(request, "greengauge.html")
 
 @app.post("/calculate_greengauge")
 async def calculate_greengauge(
@@ -148,8 +149,7 @@ async def calculate_greengauge(
         "high": "30+ kg CO₂"
     }
 
-    return templates.TemplateResponse("greengauge_result.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "greengauge_result.html", {
         "carbon_emission": f"{total_footprint:.2f}",
         "emission_ranges": emission_ranges,
         "recommendations": formatted_recommendations
