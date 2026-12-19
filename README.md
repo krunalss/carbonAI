@@ -2,6 +2,8 @@
 
 **GreenGauge** is a **FastAPI-based web application** that calculates a user's **carbon footprint** based on daily activities and provides **AI-generated recommendations** to reduce it. The application is powered by **Groq LLM API(llama-3.1-8b-instant)** for intelligent insights and deployed on **Hugging Face Spaces** using **Docker**.
 
+**🔗 Live demo:** https://huggingface.co/spaces/krunalss/carbonAI
+
 ---
 
 ## 🚀 Features  
@@ -39,8 +41,8 @@
 
 ### **1️⃣ Clone the Repository**  
 ```bash
-git clone https://huggingface.co/spaces/your-username/your-space-name
-cd your-space-name
+git clone https://github.com/krunalss/carbonAI.git
+cd carbonAI
 ```
 
 ### **2️⃣ Create a Virtual Environment (Optional)**
@@ -93,7 +95,7 @@ docker run -p 7860:7860 greengauge
 ```
 
 ### **🏆 Contributors**
-Your Name - Developer & AI Engineer
+[Krunal Shambharkar](https://github.com/krunalss) - Developer & AI Engineer
 🙌 Open to collaborations! Feel free to contribute or suggest improvements.
 
 ### **📄 License**
