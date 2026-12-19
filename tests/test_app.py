@@ -74,3 +74,8 @@ def test_llm_output_is_html_escaped(client):
     assert "<script>alert(1)</script>" not in r.text
     assert "&lt;script&gt;" in r.text
     assert "<b>Tip</b>" in r.text
+
+
+def test_default_model_is_current(monkeypatch):
+    monkeypatch.setattr(app_module, "groq_api_key", "test-key")
+    assert app_module.build_llm().model_name == "openai/gpt-oss-120b"

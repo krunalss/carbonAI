@@ -13,6 +13,8 @@ from calculator import calculate_footprint, classify, LOW_MAX, MEDIUM_MAX
 # Load environment variables
 load_dotenv()
 groq_api_key = os.getenv("GROQ_API_KEY")
+# Groq retires models over time; override with the GROQ_MODEL env var without a code change
+groq_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
 # Initialize FastAPI
 app = FastAPI()
@@ -31,7 +33,7 @@ def build_llm():
     if not groq_api_key:
         logger.warning("GROQ_API_KEY is not set; AI recommendations are disabled.")
         return None
-    return ChatGroq(groq_api_key=groq_api_key, model="llama-3.1-8b-instant")
+    return ChatGroq(groq_api_key=groq_api_key, model=groq_model)
 
 
 llm = build_llm()
