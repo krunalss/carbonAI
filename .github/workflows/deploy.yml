@@ -1,0 +1,58 @@
+name: deploy to Hugging Face
+
+# The live demo runs on a Hugging Face Space, which has its own git repo.
+# Every push to main runs the tests and, if they pass, pushes the app to the Space.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-hf-space
+  cancel-in-progress: true
+
+env:
+  HF_SPACE: krunalss/carbonAI
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -q
+
+      - name: Build the Space copy
+        run: |
+          mkdir space
+          cp -r app.py calculator.py requirements.txt static templates LICENSE space/
+          cp dockerfile space/Dockerfile
+          # Hugging Face reads the Space settings from the README's front matter
+          {
+            printf -- '---\ntitle: carbonAI\nemoji: 🌍\ncolorFrom: green\ncolorTo: blue\nsdk: docker\napp_port: 7860\npinned: false\nlicense: mit\n---\n\n'
+            cat README.md
+          } > space/README.md
+          # Screenshots stay on GitHub: Spaces reject binary files pushed without Git Xet/LFS
+          sed -i '/^## 📸 Screenshots/,/^<sub>/d' space/README.md
+
+      - name: Push to the Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "::error::Add a Hugging Face write token as the HF_TOKEN repository secret."
+            exit 1
+          fi
+          cd space
+          git init -q -b main
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy ${GITHUB_SHA::7} from GitHub"
+          git push --force "https://user:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" main

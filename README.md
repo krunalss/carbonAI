@@ -81,6 +81,11 @@ uvicorn app:app --host 127.0.0.1 --port 7860 --reload
 Open your browser and visit: http://127.0.0.1:7860/
 
 ## **🌐 Deployment on Hugging Face Spaces**
+
+**Automatic:** every push to `main` runs the tests and then deploys to the Space via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). One-time setup: create a Hugging Face token with **write** access, then add it to this GitHub repo as the Actions secret `HF_TOKEN`.
+
+**Manual (first-time setup of your own Space):**
+
 1️⃣ Create a new Space on Hugging Face: Hugging Face Spaces.
 
 2️⃣ Select Docker as the runtime environment.
