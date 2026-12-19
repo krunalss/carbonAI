@@ -1,84 +1,78 @@
-# calculator.py
+"""Carbon footprint calculation for carbonAI.
 
-def calculate_carbon_footprint(tv, washing_machine, mobile_charging, kitchen_chimney, lpg_gas, fan, ac, water_heater, 
-                               wifi_router, water_pump, lights, lights_time, transportation, waste, diet):
+All values are daily estimates in kg CO2. The emission factors use Indian
+averages (for example the grid factor of 0.82 kg CO2 per kWh).
+"""
+
+# Average appliance power ratings in kW
+POWER_RATINGS = {
+    "tv": 0.15,
+    "washing_machine": 1.0,
+    "mobile_charging": 0.01,
+    "kitchen_chimney": 0.25,
+    "fan": 0.075,
+    "ac": 2.5,
+    "water_heater": 2.0,
+    "wifi_router": 0.01,
+    "water_pump": 1.5,
+    "lights": 0.05,  # per LED light
+}
+
+ELECTRICITY_FACTOR = 0.82  # kg CO2 per kWh (India grid average)
+LPG_FACTOR = 2.983  # kg CO2 per kg of LPG
+WASTE_FACTOR = 0.15  # kg CO2 per kg of waste
+
+# kg CO2 per trip (rough estimate for one daily trip)
+TRANSPORT_FACTORS = {
+    "car": 2.5,
+    "bike": 1.0,
+    "public": 1.5,
+    "walk": 0.0,
+}
+
+# kg CO2 per day
+DIET_FACTORS = {
+    "vegan": 2.0,
+    "vegetarian": 3.5,
+    "omnivore": 5.0,
+    "non-vegetarian": 5.0,
+    "meat-heavy": 7.0,
+}
+DEFAULT_DIET = "vegetarian"
+
+# Daily footprint bands, in kg CO2
+LOW_MAX = 10.0
+MEDIUM_MAX = 30.0
+
+
+def electricity_kwh(usage_hours, lights=0, lights_time=0.0):
+    """Daily electricity use in kWh.
+
+    usage_hours maps appliance names from POWER_RATINGS (except "lights")
+    to hours of use. Unknown appliance names raise KeyError.
     """
-    Calculate the daily carbon footprint based on energy usage, LPG consumption, transportation, waste, and diet.
-    All calculations are based on India's average emission factors.
-    """
+    kwh = sum(hours * POWER_RATINGS[name] for name, hours in usage_hours.items())
+    return kwh + lights * lights_time * POWER_RATINGS["lights"]
 
-    # Electricity Emission Factor for India (kg CO2 per kWh)
-    electricity_factor = 0.82  
 
-    # Appliance Power Ratings (in kW)
-    power_ratings = {
-        "tv": 0.15,
-        "washing_machine": 1.0,
-        "mobile_charging": 0.01,
-        "kitchen_chimney": 0.25,
-        "fan": 0.075,
-        "ac": 2.5,
-        "water_heater": 2.0,
-        "wifi_router": 0.01,
-        "water_pump": 1.5,
-        "lights": 0.05  # Assuming LED bulbs
+def calculate_footprint(usage_hours, lights, lights_time, lpg_kg, waste_kg,
+                        transportation, diet):
+    """Return the emissions breakdown and the total, in kg CO2 per day."""
+    breakdown = {
+        "electricity": electricity_kwh(usage_hours, lights, lights_time) * ELECTRICITY_FACTOR,
+        "lpg": lpg_kg * LPG_FACTOR,
+        "waste": waste_kg * WASTE_FACTOR,
+        "transport": TRANSPORT_FACTORS.get(transportation.lower(), 0.0),
+        "diet": DIET_FACTORS.get(diet.lower(), DIET_FACTORS[DEFAULT_DIET]),
     }
+    breakdown["total"] = sum(breakdown.values())
+    return breakdown
 
-    # Calculate Electricity Consumption (in kWh)
-    electricity_kwh = (
-        (tv * power_ratings["tv"]) +
-        (washing_machine * power_ratings["washing_machine"]) +
-        (mobile_charging * power_ratings["mobile_charging"]) +
-        (kitchen_chimney * power_ratings["kitchen_chimney"]) +
-        (fan * power_ratings["fan"]) +
-        (ac * power_ratings["ac"]) +
-        (water_heater * power_ratings["water_heater"]) +
-        (wifi_router * power_ratings["wifi_router"]) +
-        (water_pump * power_ratings["water_pump"]) +
-        (lights * lights_time * power_ratings["lights"])
-    )
 
-    # Carbon Emissions from Electricity
-    electricity_emissions = electricity_kwh * electricity_factor
-
-    # Carbon Emissions from LPG
-    lpg_emissions = lpg_gas * 2.983  # kg CO2 per kg LPG
-
-    # Carbon Emissions from Waste
-    waste_emissions = waste * 0.15  # kg CO2 per kg of waste
-
-    # Transportation Emission Factors
-    transport_factors = {
-        "car_petrol": 0.25,
-        "car_diesel": 0.27,
-        "bus": 0.1,
-        "train": 0.05,
-        "bicycle": 0,
-        "walking": 0
-    }
-
-    # Carbon Emissions from Transport
-    transport_emissions = transport_factors.get(transportation.lower(), 0)  # Default to 0 if transport type is unknown
-
-    # Carbon Emissions from Diet
-    diet_factors = {
-        "vegan": 2.0,
-        "vegetarian": 3.5,
-        "omnivore": 5.0,
-        "meat-heavy": 7.0
-    }
-    diet_emissions = diet_factors.get(diet.lower(), 3.5)  # Default to vegetarian if unknown
-
-    # Total Daily Carbon Footprint
-    total_carbon_footprint = (
-        electricity_emissions + lpg_emissions + waste_emissions + transport_emissions + diet_emissions
-    )
-
-    return {
-        "electricity_emissions": round(electricity_emissions, 2),
-        "lpg_emissions": round(lpg_emissions, 2),
-        "waste_emissions": round(waste_emissions, 2),
-        "transport_emissions": round(transport_emissions, 2),
-        "diet_emissions": round(diet_emissions, 2),
-        "total_carbon_footprint": round(total_carbon_footprint, 2)
-    }
+def classify(total_kg):
+    """Classify a daily footprint as "low", "medium" or "high"."""
+    if total_kg < LOW_MAX:
+        return "low"
+    if total_kg < MEDIUM_MAX:
+        return "medium"
+    return "high"
