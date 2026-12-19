@@ -43,7 +43,7 @@ def test_breakdown_adds_up_to_total():
 
 
 def test_form_diet_options_are_all_known():
-    # Each option in templates/greengauge.html must have its own factor
+    # Each option in templates/calculator.html must have its own factor
     for diet in ("vegetarian", "non-vegetarian", "vegan"):
         assert diet in DIET_FACTORS
 

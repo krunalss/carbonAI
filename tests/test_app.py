@@ -29,7 +29,7 @@ def test_homepage_renders(client):
 
 def test_calculate_shows_total_category_and_recommendations(client):
     c, fake_llm = client
-    r = c.post("/calculate_greengauge", data=FORM)
+    r = c.post("/calculate", data=FORM)
     assert r.status_code == 200
     assert "18.92 kg CO" in r.text
     assert "<strong>medium</strong>" in r.text
@@ -42,5 +42,35 @@ def test_missing_field_is_rejected(client):
     c, fake_llm = client
     data = dict(FORM)
     del data["ac"]
-    assert c.post("/calculate_greengauge", data=data).status_code == 422
+    assert c.post("/calculate", data=data).status_code == 422
     fake_llm.invoke.assert_not_called()
+
+
+UNAVAILABLE = "AI recommendations are unavailable right now"
+
+
+def test_llm_error_still_shows_footprint(client):
+    c, fake_llm = client
+    fake_llm.invoke.side_effect = RuntimeError("Error code: 401 - Invalid API Key")
+    r = c.post("/calculate", data=FORM)
+    assert r.status_code == 200
+    assert "18.92 kg CO" in r.text
+    assert UNAVAILABLE in r.text
+
+
+def test_missing_api_key_disables_llm(monkeypatch):
+    monkeypatch.setattr(app_module, "groq_api_key", None)
+    assert app_module.build_llm() is None
+    monkeypatch.setattr(app_module, "llm", None)
+    r = TestClient(app_module.app).post("/calculate", data=FORM)
+    assert r.status_code == 200
+    assert UNAVAILABLE in r.text
+
+
+def test_llm_output_is_html_escaped(client):
+    c, fake_llm = client
+    fake_llm.invoke.return_value.content = "<script>alert(1)</script> **Tip**"
+    r = c.post("/calculate", data=FORM)
+    assert "<script>alert(1)</script>" not in r.text
+    assert "&lt;script&gt;" in r.text
+    assert "<b>Tip</b>" in r.text
