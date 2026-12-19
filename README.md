@@ -95,7 +95,11 @@ git remote add origin https://huggingface.co/spaces/your-username/your-space-nam
 git push origin main
 ```
 
-4️⃣ Hugging Face will automatically build and deploy your FastAPI app.
+4️⃣ Add your Groq API key as a secret: in the Space, open **Settings → Variables and secrets → New secret**, name it `GROQ_API_KEY` and paste a key from https://console.groq.com/keys. Then restart the Space.
+
+5️⃣ Hugging Face will automatically build and deploy your FastAPI app.
+
+If the key is missing or invalid, the app still shows the footprint and replaces the AI tips with a short "unavailable" notice. The error is written to the Space logs.
 
 ### **🧪 Running the Tests**
 The footprint maths lives in `calculator.py` and is unit tested; the API tests mock the Groq call, so no API key is needed.
@@ -109,7 +113,7 @@ GitHub Actions runs the same tests on every push and pull request.
 If you want to test using Docker, build and run the container:
 ```bash
 docker build -t carbonai .
-docker run -p 7860:7860 carbonai
+docker run -p 7860:7860 -e GROQ_API_KEY=your_groq_api_key carbonai
 ```
 
 ### **🏆 Contributors**

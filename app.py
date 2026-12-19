@@ -4,6 +4,8 @@ from fastapi.staticfiles import StaticFiles
 import os
 from dotenv import load_dotenv
 from langchain_groq import ChatGroq
+import html
+import logging
 import re
 
 from calculator import calculate_footprint, classify, LOW_MAX, MEDIUM_MAX
@@ -21,15 +23,44 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 # Load Jinja2 templates
 templates = Jinja2Templates(directory="templates")
 
-# Initialize Groq LLM API
-llm = ChatGroq(groq_api_key=groq_api_key, model="llama-3.1-8b-instant")
+logger = logging.getLogger("carbonai")
+
+
+def build_llm():
+    """Create the Groq client, or return None when no API key is configured."""
+    if not groq_api_key:
+        logger.warning("GROQ_API_KEY is not set; AI recommendations are disabled.")
+        return None
+    return ChatGroq(groq_api_key=groq_api_key, model="llama-3.1-8b-instant")
+
+
+llm = build_llm()
+
+
+def get_recommendations(prompt_text):
+    """Ask the LLM for recommendations as safe HTML, or return None if it fails.
+
+    A missing or invalid API key, a rate limit or a network error should not
+    stop the user from seeing their footprint, so every failure is logged and
+    the page shows a friendly notice instead.
+    """
+    if llm is None:
+        return None
+    try:
+        response = llm.invoke(prompt_text)
+    except Exception:
+        logger.exception("Groq request failed")
+        return None
+    text = html.escape(response.content)
+    return re.sub(r"\*\*(.*?)\*\*", r"<b>\1</b>", text.replace("\n", "<br>"))
+
 
 @app.get("/")
 async def homepage(request: Request):
-    return templates.TemplateResponse(request, "greengauge.html")
+    return templates.TemplateResponse(request, "calculator.html")
 
-@app.post("/calculate_greengauge")
-async def calculate_greengauge(
+@app.post("/calculate")
+async def calculate(
     request: Request,
     tv: float = Form(...),
     washing_machine: float = Form(...),
@@ -89,11 +120,7 @@ async def calculate_greengauge(
     Provide clear and structured recommendations to reduce emissions in a sustainable way.
     """
 
-    # Get recommendations from LLM
-    response = llm.invoke(prompt_text)
-
-    # Format LLM response
-    formatted_recommendations = re.sub(r'\*\*(.*?)\*\*', r'<b>\1</b>', response.content.replace("\n", "<br>"))
+    formatted_recommendations = get_recommendations(prompt_text)
 
     # Define emission ranges
     emission_ranges = {
@@ -102,7 +129,7 @@ async def calculate_greengauge(
         "high": f"{MEDIUM_MAX:g}+ kg CO₂"
     }
 
-    return templates.TemplateResponse(request, "greengauge_result.html", {
+    return templates.TemplateResponse(request, "result.html", {
         "carbon_emission": f"{total_footprint:.2f}",
         "category": classify(total_footprint),
         "emission_ranges": emission_ranges,
